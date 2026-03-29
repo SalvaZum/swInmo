@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Santellan & Weidmann — Inmobiliaria</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
+  <!-- Tus estilos -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+
+<!-- ============================================================
+     NAVBAR
+     ============================================================ -->
+<nav class="main-nav" id="main-nav">
+  <a href="#" class="nav-brand">
+    <img src="img/logo-new_tamaño-flecha.png" alt="Santellan & Weidmann" class="nav-logo" onerror="this.style.display='none'">
+  </a>
+  <ul class="nav-links">
+    <li><a href="#propiedades">Ver propiedades</a></li>
+    <li><a href="#nosotros">Sobre nosotros</a></li>
+    <li><a href="#servicios">Nuestros Servicios</a></li>
+    <li><a href="#contacto">Contacto</a></li>
+  </ul>
+  <button class="nav-hamburger" id="nav-hamburger" aria-label="Menú">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+
+<!-- ============================================================
+     HERO — Sección principal con imagen de fondo y buscador
+     ============================================================ -->
+<section class="hero" id="hero">
+
+  <!-- Slideshow de fondo -->
+  <div class="hero-bg" id="hero-bg">
+    <!-- Cada slide es una capa absoluta con su propia imagen -->
+    <!-- Agregá o quitá slides acá — usá tus fotos reales -->
+    <div class="hero-slide active" style="background-image:url('img/hero1.jfif')"></div>
+    <div class="hero-slide"        style="background-image:url('img/hero2.jpg')"></div>
+    <div class="hero-slide"        style="background-image:url('img/hero3.jfif')"></div>
+    <div class="hero-overlay"></div>
+  </div>
+
+  <!-- Contenido centrado -->
+  <div class="hero-content">
+    <h1 class="hero-title">Santellan &amp; Weidmann</h1>
+    <p class="hero-subtitle">Encontrá tu próximo hogar</p>
+
+    <!-- Buscador del hero -->
+    <div class="hero-search">
+      <div class="hero-search-fields">
+
+        <div class="hero-field">
+          <select id="hero-tipo">
+            <option value="">Tipo</option>
+            <option value="CASA">Casa</option>
+            <option value="FINCA">Casa de Campo / Finca</option>
+            <option value="LOTE">Lote</option>
+            <option value="DEPARTAMENTO">Departamento</option>
+            <option value="LOCAL_COMERCIAL">Local Comercial</option>
+            <option value="GALPON">Galpón</option>
+            <option value="OFICINA">Oficina</option>
+          </select>
+        </div>
+
+        <div class="hero-field">
+          <select id="hero-operacion">
+            <option value="">Operacion</option>
+            <option value="VENTA">Venta</option>
+            <option value="ALQUILER">Alquiler</option>
+            <option value="ALQUILER_TEMPORARIO">Alquiler Temp.</option>
+          </select>
+        </div>
+
+        <div class="hero-field">
+          <input type="text" id="hero-zona" placeholder="Zona">
+        </div>
+
+        <button class="hero-search-btn" id="hero-search-btn" onclick="heroSearch()">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+          </svg>
+          Buscar
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Flecha para bajar -->
+    <a href="#propiedades" class="hero-arrow" onclick="smoothScrollTo('propiedades')">
+      <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </a>
+  </div>
+
+</section>
+
+
+<!-- ============================================================
+     SECCIÓN PROPIEDADES
+     ============================================================ -->
+<section id="propiedades">
+  <div class="props-layout">
+<div class="row">
+  
+    <!-- ── IZQUIERDA ── -->
+    <div class="col-md-8 col-12">
+      <!-- 🔍 BUSCADOR — pegado al borde superior, ancho completo -->
+      <div class="search-bar">
+        <select id="filter-tipo">
+          <option value="">Tipo</option>
+          <option value="CASA">Casa</option>
+          <option value="FINCA">Casa de Campo / Finca</option>
+          <option value="LOTE">Lote</option>
+          <option value="DEPARTAMENTO">Departamento</option>
+          <option value="LOCAL_COMERCIAL">Local Comercial</option>
+          <option value="GALPON">Galpón</option>
+          <option value="OFICINA">Oficina</option>
+        </select>
+
+        <select id="filter-operacion">
+          <option value="">Operacion</option>
+          <option value="VENTA">Venta</option>
+          <option value="ALQUILER">Alquiler</option>
+          <option value="ALQUILER_TEMPORARIO">Alquiler Temporario</option>
+        </select>
+
+        <input type="text"   id="filter-zona"   placeholder="Zona">
+        <input type="number" id="filter-precio" placeholder="Precio">
+        <input type="text"   id="filter-otros"  placeholder="Otros">
+
+        <button class="btn-search" id="btn-search">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+          </svg>
+          Buscar
+        </button>
+      </div>
+
+      <!-- ⏳ Loading -->
+      <div id="loading-indicator" class="loading-spinner" style="display:none;">
+        <div class="spinner"></div>
+        Cargando propiedades...
+      </div>
+
+      <!-- 🏠 GRID -->
+      <div class="inner-wrap">
+        <div class="row g-2" id="properties-container"></div>
+        <!-- 🔢 PAGINACIÓN -->
+        <div class="pagination-wrap">
+          <button class="page-btn" onclick="changePage(-1)">&#8592;</button>
+          <div id="page-numbers" style="display:flex;gap:4px;"></div>
+          <button class="page-btn" onclick="changePage(1)">&#8594;</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── DERECHA: MAPA ── -->
+    <div class="col-md-4 col-12 w-100" style="flex:1; position:relative;">
+      <div class="map-container" style="position:absolute; inset:0; border-radius:0;">
+        <div id="map" style="width:100%; height:100%;"></div>
+      </div>
+    </div>
+</div>
+
+  </div>
+</section>
+
+
+<!-- ============================================================
+     MODAL DE DETALLE DE PROPIEDAD
+     ============================================================ -->
+<div id="modal-overlay" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box">
+
+    <!-- Header -->
+    <div class="modal-header">
+      <div>
+        <h3 id="modal-type"></h3>
+        <p class="modal-location" id="modal-location"></p>
+      </div>
+      <button class="modal-close" onclick="closeModal()" aria-label="Cerrar">&times;</button>
+    </div>
+
+    <!-- Body dinámico -->
+    <div class="modal-body" id="modal-body-content">
+      <!-- Llenado por app.js -->
+    </div>
+
+  </div>
+</div>
+
+<!-- ============================================================
+     SECCIÓN QUIENES SOMOS
+     ============================================================ -->
+<section class="container d-flex align-items-center justify-items-center flex-column py-4" id="nosotros">
+  <h2 class="subtitle red">¿Quienes Somos?</h2>
+
+  <div class="my-4 text-white bg-red p-4" style="position: relative; border-radius: 30px;">
+    <p>Somos una inmobiliaria creada y liderada por dos mujeres profesionales que comparten una misma visión: ofrecer un servicio cercano, transparente y adaptado a las nuevas necesidades del mercado inmobiliario.</p>
+    <p>Con más de 4 años de trayectoria, hemos acompañado a muchas personas en uno de los momentos más importantes de sus vidas: comprar, vender o alquilar una propiedad. Nuestra experiencia, sumada a una mirada fresca y con ganas de innovar en el sector, nos impulsa a trabajar cada día para brindar soluciones ágiles, claras y confiables.</p>
+    <p>Creemos en la importancia de escuchar a cada cliente, entender su realidad y ofrecer un asesoramiento personalizado en cada etapa del proceso. Gracias a este compromiso, hoy contamos con muchos clientes felices que confían en nuestro trabajo y nos recomiendan.</p>
+    <p>Más que una inmobiliaria, somos un equipo que trabaja con dedicación, profesionalismo y pasión por ayudar a las personas a encontrar su lugar.</p>
+    <p><b>Tu propiedad, nuestro compromiso.</b></p>
+    <img class="img-nosotros" src="img/logo-new_tamaño-flecha.png" alt="" style="width: auto; height: 60px; position: absolute; right: 1%; bottom: 3%;">
+  </div>
+
+  <div class="row g-4 align-items-stretch">
+    <div class="col-12 col-md-6">
+      <div class="bg-red p-0 text-white h-100" style="border-radius: 50px;">
+        <img src="img/ChatGPT Image 13 mar 2026, 11_01_28.png" style="width: 100%; border-radius: 50px 50px 0 0;">
+        <h3 class="subtitle my-3">Belen Weidmann</h3>
+        <div class="mx-3">
+          <p>Como Martillero y Corredor Público Inmobiliario especializado en Perito Tasador, me complace ofrecer servicios de alta calidad y profesionalismo a nuestros clientes.</p>
+          <p>Con una pasión genuina por la industria inmobiliaria, me esfuerzo por mantenerme actualizada y capacitada constantemente, asegurando así que nuestros clientes reciban asesoramiento y atención personalizados de acuerdo a sus necesidades específicas.</p>
+          <p>Mi enfoque empático y comprometido con la excelencia permite abordar cada situación con sensibilidad y eficacia, brindando soluciones efectivas y tranquilidad a nuestros clientes.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-6">
+      <div class="bg-red p-0 text-white h-100" style="border-radius: 50px;">
+        <img src="img/ChatGPT Image 13 mar 2026, 11_03_36.png" style="width: 100%; border-radius: 50px 50px 0 0;">
+        <h3 class="subtitle my-3">Jesica Santellan</h3>
+        <div class="mx-3">
+          <p>Como experta en gestiones inmobiliarias, me complace ofrecer servicios integrales y personalizados para satisfacer tus necesidades en compraventa, alquiler y gestión de propiedades. Además, proporciono asesoramiento especializado en inversión inmobiliaria.</p>
+          <p>Con un profundo conocimiento del mercado local y una extensa red de contactos, mi objetivo es brindarte un servicio eficiente, transparente y adaptado a tus necesidades específicas.</p>
+          <p>Confía en mi experiencia y habilidades para guiarte en tus decisiones inmobiliarias y alcanzar tus objetivos.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     NUESTROS SERVICIOS
+     ============================================================ -->
+<section class="container-fluid d-flex align-items-center justify-items-center flex-column pt-4" id="servicios">
+  <h3 class="subtitle red py-4">Nuestros servicios</h3>
+  <div class="row">
+    <div class="col-12 col-sm-6 col-lg-3 bg-red text-white d-flex align-items-center flex-column pt-4">
+     <img src="img/comuni.png" alt="" style="width: 100px; height: auto;" class="pb-2">
+      <h4>ASESORAMIENTO INMOBILIARIO</h4>
+      <div class="decorative-line-white mb-3"></div>
+      <p>Brindamos orientación profesional para tomar decisiones informadas en compra, venta o inversión inmobiliaria, analizando cada caso de manera personalizada.</p>
+
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3 d-flex align-items-center flex-column pt-4">
+      <img src="img/tasacion.png" alt="" style="width: 100px; height: auto;" class="pb-2">
+      <h4 class="red">TASACIONES</h4>
+      <div class="decorative-line-red mb-3"></div>
+      <p class="red">Realizamos tasaciones responsables y basadas en el análisis del mercado actual, para determinar el valor real de cada propiedad.</p>
+
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3 bg-red text-white d-flex align-items-center flex-column pt-4">
+     <img src="img/admin.png" alt="" style="width: 100px; height: auto;" class="pb-2">
+      <h4>ADMINISTRACION DE ALQUILERES</h4>
+      <div class="decorative-line-white mb-3"></div>
+      <p>Gestionamos alquileres de manera integral, ocupándonos del seguimiento del contrato, cobros, comunicación con las partes y resolución de situaciones para que propietarios e inquilinos tengan tranquilidad.</p>
+
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3 d-flex align-items-center flex-column pt-4">
+      <img src="img/BB0318.png" alt="" style="width: 100px; height: auto;" class="pb-2">
+      <h4 class="red">VENTA DE PROPIEDADES</h4>
+      <div class="decorative-line-red mb-3"></div>
+      <p class="red ">Te acompañamos en todo el proceso de venta: desde la valoración de la propiedad y su correcta promoción, hasta la negociación y cierre de la operación.</p>
+
+    </div>
+  </div>
+</section>
+<!-- ============================================================
+  CONTACTO
+============================================================ -->
+<section class="bg-red py-5" id="contacto">
+  <h4 class="subtitle pb-5">¡No dudes en hablarnos!</h4>
+  <div class="container-fluid">
+    <div class="row">
+
+      <div class="col-12 col-md-6 text-white mb-4 mb-md-0">
+        <div class="d-flex align-items-center justify-content-center flex-column">
+          <h3><b>Todas nuestras redes:</b></h3>
+          <ul class="d-flex align-items-baseline justify-items-center flex-column">
+            <li><i class="bi bi-whatsapp"><a href="https://api.whatsapp.com/send?phone=543515953909">  Jesica Santellan</a></i></li>
+            <li><i class="bi bi-whatsapp"><a href="https://api.whatsapp.com/send?phone=543516780318">  Belen Weidmann</a></i></li>
+            <li class="d-none d-lg-block d-xl-none"><i class="bi bi-envelope"><a href="/cdn-cgi/l/email-protection#d2a1a5bcb7b5bdb1bbbda1bbbcbfbdb0bbbebbb3a0bbbda192b5bfb3bbbefcb1bdbff2">  <span class="__cf_email__" data-cfemail="89fafee7eceee6eae0e6fae0e7e4e6ebe0e5e0e8fbe0e6fac9eee4e8e0e5a7eae6e4">[email&#160;protected]</span></span></a></i></li>
+            <li><i class="bi bi-facebook"></i></li>
+            <li><i class="bi bi-instagram"><a href="https://www.instagram.com/swnegociosinmobiliarios/">  swnegociosinmobiliarios</a></i></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6">
+        <form id="contact-form" class="bg-white p-4 rounded-4" onsubmit="sendContactForm(event)">
+
+          <div class="form-floating my-2 rounded-3">
+            <input type="text" class="form-control" id="contact-name" placeholder="Tu nombre" required>
+            <label for="contact-name">Tu nombre *</label>
+          </div>
+
+          <div class="form-floating my-2 rounded-3">
+            <input type="email" class="form-control" id="contact-email" placeholder="name@example.com" required>
+            <label for="contact-email">Tu email *</label>
+          </div>
+
+          <div class="form-floating my-2 rounded-3">
+            <input type="tel" class="form-control" id="contact-phone" placeholder="+54 351 000 0000">
+            <label for="contact-phone">Teléfono (opcional)</label>
+          </div>
+
+          <div class="form-floating my-2 rounded-3">
+            <input type="text" class="form-control" id="contact-subject" placeholder="Asunto" required>
+            <label for="contact-subject">Asunto *</label>
+          </div>
+
+          <div class="form-floating my-2 rounded-3">
+            <textarea class="form-control" id="contact-message" placeholder="Tu mensaje" style="min-height:160px;" required></textarea>
+            <label for="contact-message">Mensaje *</label>
+          </div>
+
+          <!-- Feedback -->
+          <div id="contact-feedback" style="display:none; padding:10px 14px; border-radius:8px; font-size:14px; margin-top:8px;"></div>
+
+          <button class="btn px-4 py-2 rounded-4 my-3 w-100" type="submit" id="contact-submit">
+            Enviar mensaje
+          </button>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<section class="container my-5">
+  <div class="row d-flex justify-items-between">
+    <div class="col-12 col-md-4 text-center mb-3 footer-section">
+      <h3 class="red" style='font-family: "Cinzel", "Garamond", "Times New Roman", serif;'><b>Santellan & Weidmann</b></h3>
+    </div>
+    <div class="col-12 col-md-4 text-center mb-3 footer-section">
+      <p class="red"><b>Horarios de atencion:</b></p>
+      <p class="red">Lunes-Sabado</p>
+      <p class="red">8:30hs-20:30hs</p>
+    </div>
+    <div class="col-12 col-md-4 text-center mb-3 footer-section ">
+      <p class="red"><b>Redes sociales:</b></p>
+      <ul class="d-flex align-items-baseline justify-items-center flex-column">
+        <li class="red"><i class="i-footer bi bi-whatsapp"><a  class="a-footer" href="https://api.whatsapp.com/send?phone=543515953909">  Jesica Santellan</a></i></li>
+        <li class="red"><i class="i-footer bi bi-whatsapp"><a  class="a-footer" href="https://api.whatsapp.com/send?phone=543516780318">  Belen Weidmann</a></i></li>
+        <li class="red"><i class="i-footer bi bi-envelope"><a class="a-footer" href="/cdn-cgi/l/email-protection#6211150c07050d010b0d110b0c0f0d000b0e0b03100b0d1122050f030b0e4c010d0f"> <span class="__cf_email__" data-cfemail="8bf8fce5eeece4e8e2e4f8e2e5e6e4e9e2e7e2eaf9e2e4f8cbece6eae2e7a5e8e4e6">[email&#160;protected]</span></a></i></li>
+        <li class="red"><i class="i-footer bi bi-facebook"></i class="a-footer" ></li>
+        <li class="red"><i class="i-footer bi bi-instagram"><a class="a-footer"  href="https://www.instagram.com/swnegociosinmobiliarios/">  swnegociosinmobiliarios</a></i></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================
+     SCRIPTS
+     ============================================================ -->
+<script>
+  
+</script>
+
+<!-- Firebase (compat SDK para facilidad de uso) -->
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Tu app -->
+<script src="app.js"></script>
+
+</body>
+</html>

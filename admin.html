@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Admin — Inmobiliaria</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<!-- ============================================================
+     PANTALLA DE LOGIN
+     ============================================================ -->
+<div id="auth-screen">
+  <div class="login-box">
+    <h2>INMOBILIARIA</h2>
+    <p>Panel de administración. Ingresá con tu cuenta.</p>
+
+    <form id="login-form">
+      <input type="email" id="login-email" placeholder="Email" required autocomplete="email">
+      <input type="password" id="login-pass" placeholder="Contraseña" required autocomplete="current-password">
+      <button type="submit" class="btn-login">Ingresar</button>
+    </form>
+    <div id="login-error"></div>
+  </div>
+</div>
+
+
+<!-- ============================================================
+     PANEL PRINCIPAL (se muestra luego del login)
+     ============================================================ -->
+<div id="admin-panel" style="display:none;">
+
+  <!-- ── NAVBAR ────────────────────────────────────────────── -->
+  <nav class="admin-nav">
+    <span class="brand">ADMIN — INMOBILIARIA</span>
+    <div class="nav-right">
+      <span id="user-email"></span>
+      <button class="btn-logout" onclick="logout()">Cerrar sesión</button>
+    </div>
+  </nav>
+
+  <!-- ── LAYOUT ─────────────────────────────────────────────── -->
+  <div class="admin-layout">
+
+    <!-- Sidebar -->
+    <aside class="admin-sidebar">
+      <div class="sidebar-label">Contenido</div>
+      <div class="sidebar-section">
+        <button class="sidebar-link active" onclick="document.getElementById('table-section').scrollIntoView({behavior:'smooth'})">
+          🏠 Propiedades
+        </button>
+        <button class="sidebar-link" onclick="newProperty()">
+          ➕ Nueva Propiedad
+        </button>
+      </div>
+
+      <div class="sidebar-label">Accesos</div>
+      <div class="sidebar-section">
+        <a href="index.html" target="_blank" class="sidebar-link">
+          🌐 Ver Landing Page
+        </a>
+      </div>
+    </aside>
+
+    <!-- Contenido principal -->
+    <main class="admin-main">
+
+      <!-- ── TABLA DE PROPIEDADES ───────────────────────────── -->
+      <div class="admin-card" id="table-section">
+        <div class="admin-card-header">
+          <h2>Propiedades cargadas</h2>
+          <button class="btn-new" onclick="newProperty()">+ Nueva propiedad</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="props-table">
+            <thead>
+              <tr>
+                <th>Tipo</th>
+                <th>Operación</th>
+                <th>Ubicación</th>
+                <th>Precio</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="props-tbody">
+              <tr><td colspan="6" style="text-align:center;padding:30px;opacity:.5;">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+
+      <!-- ── FORMULARIO ─────────────────────────────────────── -->
+      <div class="form-card" id="form-section">
+        <div class="form-card-header">
+          <h2 id="form-title">➕ Nueva Propiedad</h2>
+        </div>
+
+        <form class="form-card-body" id="prop-form" onsubmit="return false;">
+
+          <!-- DATOS GENERALES -->
+          <h3 class="section-title">Datos generales</h3>
+          <div class="fields-grid">
+
+            <div class="field-group">
+              <label for="prop-type">Tipo de propiedad *</label>
+              <select id="prop-type" required>
+                <option value="">— Seleccionar —</option>
+                <option value="CASA">Casa</option>
+                <option value="FINCA">Casa de Campo / Finca</option>
+                <option value="LOTE">Lote</option>
+                <option value="DEPARTAMENTO">Departamento</option>
+                <option value="LOCAL_COMERCIAL">Local Comercial</option>
+                <option value="GALPON">Galpón</option>
+                <option value="OFICINA">Oficina</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="prop-operation">Operación *</label>
+              <select id="prop-operation" required>
+                <option value="">— Seleccionar —</option>
+                <option value="VENTA">Venta</option>
+                <option value="ALQUILER">Alquiler</option>
+                <option value="ALQUILER_TEMPORARIO">Alquiler Temporario</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="prop-status">Estado</label>
+              <select id="prop-status">
+                <option value="active">Activa</option>
+                <option value="inactive">Inactiva (oculta)</option>
+              </select>
+            </div>
+
+          </div>
+
+
+          <!-- UBICACIÓN -->
+          <h3 class="section-title">Ubicación</h3>
+          <div class="fields-grid">
+
+            <div class="field-group">
+              <label for="loc-province">Provincia</label>
+              <input type="text" id="loc-province" placeholder="Córdoba" value="Córdoba">
+            </div>
+
+            <div class="field-group">
+              <label for="loc-city">Ciudad *</label>
+              <input type="text" id="loc-city" placeholder="Ej: Agua de Oro" required>
+            </div>
+
+            <div class="field-group">
+              <label for="loc-neighborhood">Barrio / Sector</label>
+              <input type="text" id="loc-neighborhood" placeholder="Ej: El Manzano">
+            </div>
+
+            <div class="field-group">
+              <label for="loc-address">Dirección (opcional)</label>
+              <input type="text" id="loc-address" placeholder="Calle y número">
+            </div>
+
+            <div class="field-group">
+              <label for="loc-lat">
+                Latitud
+                <small style="font-weight:400;font-size:11px;">
+                  (<a href="https://www.latlong.net/" target="_blank" style="color:var(--red);">obtener coordenadas</a>)
+                </small>
+              </label>
+              <input type="number" id="loc-lat" placeholder="-31.0449" step="0.000001">
+            </div>
+
+            <div class="field-group">
+              <label for="loc-lng">Longitud</label>
+              <input type="number" id="loc-lng" placeholder="-64.1843" step="0.000001">
+            </div>
+
+          </div>
+
+
+          <!-- PRECIO -->
+          <h3 class="section-title">Precio</h3>
+          <div class="fields-grid">
+
+            <div class="field-group">
+              <label for="price-amount">Monto</label>
+              <input type="number" id="price-amount" placeholder="75000">
+            </div>
+
+            <div class="field-group">
+              <label for="price-currency">Moneda</label>
+              <select id="price-currency">
+                <option value="USD">USD (Dólares)</option>
+                <option value="ARS">ARS (Pesos)</option>
+              </select>
+            </div>
+
+            <label class="checkbox-field" style="align-self:end;">
+              <input type="checkbox" id="price-negotiable">
+              <span>Precio a convenir</span>
+            </label>
+
+          </div>
+
+
+          <!-- SERVICIOS -->
+          <h3 class="section-title">Servicios disponibles</h3>
+          <div class="services-grid">
+            <label class="checkbox-field">
+              <input type="checkbox" id="svc-water">
+              <span>💧 Agua</span>
+            </label>
+            <label class="checkbox-field">
+              <input type="checkbox" id="svc-electricity">
+              <span>⚡ Luz</span>
+            </label>
+            <label class="checkbox-field">
+              <input type="checkbox" id="svc-wifi">
+              <span>📶 WiFi / Fibra</span>
+            </label>
+            <label class="checkbox-field">
+              <input type="checkbox" id="svc-gas">
+              <span>🔥 Gas</span>
+            </label>
+            <label class="checkbox-field">
+              <input type="checkbox" id="svc-sewage">
+              <span>🚿 Cloacas</span>
+            </label>
+            <label class="checkbox-field">
+              <input type="checkbox" id="svc-paved">
+              <span>🛣️ Calle Pavimentada</span>
+            </label>
+          </div>
+
+
+          <!-- CARACTERÍSTICAS DINÁMICAS (se renderiza con JS) -->
+          <div id="dynamic-fields"></div>
+
+
+          <!-- DESCRIPCIÓN -->
+          <h3 class="section-title">Descripción y extras</h3>
+          <div class="fields-grid">
+            <div class="field-group full-width">
+              <label for="prop-description">Descripción</label>
+              <textarea id="prop-description" placeholder="Describí la propiedad en detalle..."></textarea>
+            </div>
+            <div class="field-group full-width">
+              <label for="prop-extra">Otros datos / Observaciones</label>
+              <textarea id="prop-extra" placeholder="Información adicional relevante..." style="min-height:60px;"></textarea>
+            </div>
+          </div>
+
+
+          <!-- REEL DE INSTAGRAM -->
+          <h3 class="section-title">Reel de Instagram (opcional)</h3>
+          <div class="fields-grid" style="margin-bottom:0;">
+            <div class="field-group full-width">
+              <label for="instagram-reel">URL del Reel</label>
+              <input type="url" id="instagram-reel"
+                placeholder="https://www.instagram.com/reel/ABC123/"
+                style="font-size:13px;">
+              <small style="color:#888; margin-top:4px; display:block;">
+                El reel aparecerá como primer elemento del carrusel en el modal de la propiedad.
+                Copiá la URL del reel desde Instagram (ej: https://www.instagram.com/reel/ABC123/).
+              </small>
+            </div>
+          </div>
+
+          <!-- IMÁGENES -->
+          <h3 class="section-title">Imágenes</h3>
+          <div
+            class="dropzone"
+            id="dropzone"
+            role="button"
+            tabindex="0"
+            aria-label="Subir imágenes"
+          >
+            <svg width="40" height="40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <p>Hacé click o arrastrá imágenes acá</p>
+            <small>JPG, PNG, WEBP — Múltiples archivos permitidos</small>
+          </div>
+          <input type="file" id="img-input" accept="image/*" multiple style="display:none;">
+          <div id="img-preview"></div>
+
+
+          <!-- MENSAJES Y BOTONES -->
+          <div id="form-msg" class="form-msg"></div>
+
+          <div class="form-actions">
+            <button type="submit" id="save-btn">Guardar Propiedad</button>
+            <button type="button" class="btn-cancel" onclick="resetForm()">Cancelar</button>
+          </div>
+
+        </form>
+      </div><!-- /form-card -->
+
+    </main>
+  </div><!-- /admin-layout -->
+</div><!-- /admin-panel -->
+
+
+<!-- ============================================================
+     SCRIPTS
+     ============================================================ -->
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<!-- Firebase Storage eliminado: se usa Cloudinary (gratuito) -->
+
+<script>
+  // ⚠️ REEMPLAZÁ CON TU CONFIGURACIÓN REAL DE FIREBASE
+  const firebaseConfig = {
+    apiKey:            "AIzaSyCBZIKzLNcCAY1Lft2d322ArcDodnfyqIA",
+    authDomain:        "swinmo-83613.firebaseapp.com",
+    projectId:         "swinmo-83613",
+    storageBucket:     "swinmo-83613.firebasestorage.app",
+    messagingSenderId: "1062412286930",
+    appId:             "1:1062412286930:web:c995b63890c26d1bf7e60b",
+    measurementId:     "G-XP31MGVS8T"
+  };
+  firebase.initializeApp(firebaseConfig);
+</script>
+
+<script src="admin.js"></script>
+
+</body>
+</html>
