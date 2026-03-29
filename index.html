@@ -303,31 +303,36 @@
       </div>
 
       <div class="col-12 col-md-6">
-        <form id="contact-form" class="bg-white p-4 rounded-4" onsubmit="sendContactForm(event)">
+        <form id="contact-form" class="bg-white p-4 rounded-4">
+          <!-- 🔑 Web3Forms -->
+          <input type="hidden" name="access_key" value="19d5c51b-295c-4837-8e33-49f0885c7e9a">
+          <input type="hidden" name="subject" value="Nuevo mensaje desde la web">
+          <input type="hidden" name="from_name" value="Web Inmobiliaria">
+          <input type="checkbox" name="botcheck" style="display:none;">
 
           <div class="form-floating my-2 rounded-3">
-            <input type="text" class="form-control" id="contact-name" placeholder="Tu nombre" required>
-            <label for="contact-name">Tu nombre *</label>
+            <input type="text" name="name" class="form-control" placeholder="Tu nombre" required>
+            <label>Tu nombre *</label>
           </div>
 
           <div class="form-floating my-2 rounded-3">
-            <input type="email" class="form-control" id="contact-email" placeholder="name@example.com" required>
-            <label for="contact-email">Tu email *</label>
+            <input type="email" name="email" class="form-control" placeholder="name@example.com" required>
+            <label>Tu email *</label>
           </div>
 
           <div class="form-floating my-2 rounded-3">
-            <input type="tel" class="form-control" id="contact-phone" placeholder="+54 351 000 0000">
-            <label for="contact-phone">Teléfono (opcional)</label>
+            <input type="tel" name="phone" class="form-control" placeholder="+54 351 000 0000">
+            <label>Teléfono (opcional)</label>
           </div>
 
           <div class="form-floating my-2 rounded-3">
-            <input type="text" class="form-control" id="contact-subject" placeholder="Asunto" required>
-            <label for="contact-subject">Asunto *</label>
+            <input type="text" name="subject_user" class="form-control" placeholder="Asunto" required>
+            <label>Asunto *</label>
           </div>
 
           <div class="form-floating my-2 rounded-3">
-            <textarea class="form-control" id="contact-message" placeholder="Tu mensaje" style="min-height:160px;" required></textarea>
-            <label for="contact-message">Mensaje *</label>
+            <textarea name="message" class="form-control" placeholder="Tu mensaje" style="min-height:160px;" required></textarea>
+            <label>Mensaje *</label>
           </div>
 
           <!-- Feedback -->
@@ -373,7 +378,47 @@
      SCRIPTS
      ============================================================ -->
 <script>
-  
+const form = document.getElementById("contact-form");
+const feedback = document.getElementById("contact-feedback");
+const button = document.getElementById("contact-submit");
+
+form.addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  button.disabled = true;
+  button.innerText = "Enviando...";
+
+  const formData = new FormData(form);
+
+  try {
+    const res = await fetch("https://api.web3forms.com/submit", {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await res.json();
+
+    if (result.success) {
+      feedback.style.display = "block";
+      feedback.style.background = "#d1f7d6";
+      feedback.style.color = "#1a7f37";
+      feedback.innerText = "Mensaje enviado correctamente ✅";
+
+      form.reset();
+    } else {
+      throw new Error();
+    }
+
+  } catch (error) {
+    feedback.style.display = "block";
+    feedback.style.background = "#ffd6d6";
+    feedback.style.color = "#a10000";
+    feedback.innerText = "Error al enviar el mensaje ❌";
+  }
+
+  button.disabled = false;
+  button.innerText = "Enviar mensaje";
+});
 </script>
 
 <!-- Firebase (compat SDK para facilidad de uso) -->
