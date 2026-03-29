@@ -509,15 +509,13 @@ body {
 }
 
 /* ─── MAPA PICKER DE UBICACIÓN ──────────────────────────────────────────────── */
-
 .map-picker-wrap {
   border: 1px solid var(--border);
   border-radius: 8px;
   overflow: hidden;
-  background: var(--gray);
+  margin-bottom: 16px;
 }
 
-/* Fila de búsqueda */
 .map-picker-search {
   padding: 14px 16px 10px;
   background: white;
@@ -571,7 +569,6 @@ body {
   gap: 6px;
   white-space: nowrap;
   transition: background 0.2s;
-  flex-shrink: 0;
 }
 .map-picker-btn:hover { background: var(--red-dark); }
 
@@ -584,17 +581,15 @@ body {
   cursor: pointer;
   color: #666;
   transition: all 0.15s;
-  flex-shrink: 0;
   line-height: 1;
 }
 .map-picker-clear:hover { background: #f8d7da; color: var(--red); border-color: var(--red); }
 
-/* Sugerencias de autocompletado */
+/* Sugerencias */
 .geocoder-suggestions {
   display: none;
   position: absolute;
-  top: 100%;
-  left: 0; right: 0;
+  top: 100%; left: 0; right: 0;
   background: white;
   border: 1px solid var(--border);
   border-top: none;
@@ -606,34 +601,26 @@ body {
   max-height: 220px;
   overflow-y: auto;
 }
-
 .geocoder-suggestion-item {
   padding: 10px 14px;
   font-size: 13px;
   cursor: pointer;
   border-bottom: 1px solid #f5f5f5;
   line-height: 1.4;
-  color: var(--black);
   transition: background 0.1s;
 }
 .geocoder-suggestion-item:last-child { border-bottom: none; }
 .geocoder-suggestion-item:hover { background: #fff0f0; color: var(--red); }
+.geocoder-no-results { padding: 10px 14px; font-size: 13px; color: #999; font-style: italic; }
 
-.geocoder-no-results {
-  padding: 10px 14px;
-  font-size: 13px;
-  color: #999;
-  font-style: italic;
-}
-
-/* El mapa en sí */
+/* El mapa */
 .map-picker-map {
   width: 100%;
   height: 320px;
   z-index: 1;
 }
 
-/* Coordenadas resultantes */
+/* Coordenadas */
 .map-picker-coords {
   padding: 10px 16px;
   background: #f8f8f8;
@@ -643,25 +630,17 @@ body {
   gap: 12px;
   flex-wrap: wrap;
 }
-
 #coords-text {
-  font-family: 'DM Sans', sans-serif;
   font-size: 13px;
   font-weight: 600;
-  color: var(--black);
   background: white;
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 4px 10px;
 }
+.coords-hint { font-size: 12px; color: #888; font-style: italic; }
 
-.coords-hint {
-  font-size: 12px;
-  color: #888;
-  font-style: italic;
-}
-
-/* Error de validación */
+/* Error validación */
 .map-picker-error {
   padding: 10px 16px;
   background: #f8d7da;
@@ -671,7 +650,6 @@ body {
   border-top: 1px solid #f5c6cb;
 }
 
-/* Responsive */
 @media (max-width: 640px) {
   .map-picker-input-row { flex-wrap: wrap; }
   .map-picker-input     { flex: 1 1 100%; }

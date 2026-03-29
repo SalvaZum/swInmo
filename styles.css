@@ -1038,21 +1038,29 @@ p  { font-size: clamp(13px, 1.8vw, 16px); line-height: 1.7; }
   border-radius: 8px;
 }
 
-/* Slide de reel: fondo oscuro, iframe centrado */
+/* Slide de reel — embed oficial de Instagram */
 .modal-slide-reel {
-  background: #000;
+  background: #fafafa;
   display: none;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
+  overflow-y: auto;
+  padding: 8px 0;
 }
 .modal-slide-reel.active { display: flex; }
 
-.modal-reel-iframe {
+/* Wrapper del embed para centrarlo y que no desborde */
+.modal-reel-embed-wrap {
   width: 100%;
-  height: 100%;
-  min-height: 200px;
-  border: none;
-  border-radius: 8px;
+  max-width: 400px;
+  overflow: hidden;
+}
+
+/* Anular el max-width que impone Instagram para que quepa en el modal */
+.modal-reel-embed-wrap .instagram-media {
+  min-width: unset !important;
+  max-width: 100% !important;
+  width: 100% !important;
 }
 
 /* Badge "Instagram Reel" en la esquina */

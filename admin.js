@@ -79,6 +79,12 @@ let editingId      = null;  // null = nueva propiedad | string = editar existent
 let uploadedImages = [];    // URLs de Cloudinary ya subidas
 let allAdminProps  = [];    // caché de propiedades para la tabla
 
+// ─── MAPA PICKER ──────────────────────────────────────────────────────────────
+let pickerMap    = null;   // instancia Leaflet del mapa picker
+let pickerMarker = null;   // marcador arrastrable
+let geocodeTimer = null;   // debounce para sugerencias
+const CORDOBA_CENTER = [-31.4135, -64.1811];
+
 // ─── INIT ─────────────────────────────────────────────────────────────────────
 document.addEventListener("DOMContentLoaded", () => {
   checkAuth();
@@ -87,6 +93,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initImageUpload();
   initForm();
   initLoginForm();
+  initLocationPicker();
 });
 
 // ─── AUTH ─────────────────────────────────────────────────────────────────────
@@ -266,6 +273,195 @@ function removeImage(url, btn) {
   showFormMsg(`Imagen eliminada. Quedan: ${uploadedImages.length}`, "info");
 }
 
+
+// ─── MAPA PICKER — Leaflet + Nominatim ───────────────────────────────────────
+
+function initLocationPicker() {
+  pickerMap = L.map("location-map", { center: CORDOBA_CENTER, zoom: 10 });
+
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 19,
+  }).addTo(pickerMap);
+
+  // Click en el mapa → colocar marcador y reverse geocode
+  pickerMap.on("click", (e) => {
+    placeMarker(e.latlng.lat, e.latlng.lng);
+    reverseGeocode(e.latlng.lat, e.latlng.lng);
+  });
+
+  // Input con debounce → sugerencias
+  const input = document.getElementById("geocoder-input");
+  if (input) {
+    input.addEventListener("input", () => {
+      clearTimeout(geocodeTimer);
+      const q = input.value.trim();
+      if (q.length < 3) { hideSuggestions(); return; }
+      geocodeTimer = setTimeout(() => fetchSuggestions(q), 350);
+    });
+
+    // Buscar al presionar Enter
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); geocodeAddress(); }
+    });
+  }
+
+  // Cerrar sugerencias al hacer click fuera
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".map-picker-search")) hideSuggestions();
+  });
+}
+
+function placeMarker(lat, lng) {
+  if (pickerMarker) {
+    pickerMarker.setLatLng([lat, lng]);
+  } else {
+    pickerMarker = L.marker([lat, lng], {
+      draggable: true,
+      icon: L.divIcon({
+        className: "",
+        html: `<div style="background:#BB0318;width:28px;height:28px;border-radius:50% 50% 50% 0;
+               transform:rotate(-45deg);border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,.4);"></div>`,
+        iconSize: [28, 28], iconAnchor: [14, 28], popupAnchor: [0, -28],
+      }),
+    }).addTo(pickerMap);
+
+    // Al soltar el marcador → actualizar coords y reverse geocode
+    pickerMarker.on("dragend", (e) => {
+      const { lat, lng } = e.target.getLatLng();
+      setHiddenFields(lat, lng, null);
+      reverseGeocode(lat, lng, false);
+    });
+  }
+
+  setHiddenFields(lat, lng, null);
+  pickerMap.setView([lat, lng], 15);
+  hideLocationError();
+}
+
+function setHiddenFields(lat, lng, address) {
+  document.getElementById("loc-lat").value = lat.toFixed(7);
+  document.getElementById("loc-lng").value = lng.toFixed(7);
+  if (address !== null) {
+    document.getElementById("loc-address").value = address;
+    const inp = document.getElementById("geocoder-input");
+    if (inp) inp.value = address;
+  }
+  const display = document.getElementById("coords-display");
+  const text    = document.getElementById("coords-text");
+  if (display) display.style.display = "flex";
+  if (text)    text.textContent = `Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}`;
+}
+
+function clearLocation() {
+  document.getElementById("loc-lat").value     = "";
+  document.getElementById("loc-lng").value     = "";
+  document.getElementById("loc-address").value = "";
+  const inp = document.getElementById("geocoder-input");
+  if (inp) inp.value = "";
+  const display = document.getElementById("coords-display");
+  if (display) display.style.display = "none";
+  hideSuggestions();
+  if (pickerMarker) { pickerMap.removeLayer(pickerMarker); pickerMarker = null; }
+  pickerMap.setView(CORDOBA_CENTER, 10);
+}
+
+async function fetchSuggestions(query) {
+  try {
+    const url  = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query + ", Córdoba, Argentina")}&limit=5&addressdetails=1`;
+    const res  = await fetch(url, { headers: { "Accept-Language": "es" } });
+    const data = await res.json();
+    renderSuggestions(data);
+  } catch { hideSuggestions(); }
+}
+
+function renderSuggestions(results) {
+  const list = document.getElementById("geocoder-suggestions");
+  list.innerHTML = "";
+  if (!results.length) {
+    list.innerHTML = '<li class="geocoder-no-results">Sin resultados</li>';
+    list.style.display = "block";
+    return;
+  }
+  results.forEach(r => {
+    const li       = document.createElement("li");
+    li.className   = "geocoder-suggestion-item";
+    li.textContent = r.display_name;
+    li.addEventListener("click", () => {
+      const lat = parseFloat(r.lat), lng = parseFloat(r.lon);
+      placeMarker(lat, lng);
+      setHiddenFields(lat, lng, r.display_name);
+      autoFillFromNominatim(r.address || {});
+      hideSuggestions();
+    });
+    list.appendChild(li);
+  });
+  list.style.display = "block";
+}
+
+async function geocodeAddress() {
+  const input = document.getElementById("geocoder-input");
+  const query = input?.value.trim();
+  if (!query) return;
+  try {
+    const url  = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query + ", Córdoba, Argentina")}&limit=1&addressdetails=1`;
+    const res  = await fetch(url, { headers: { "Accept-Language": "es" } });
+    const data = await res.json();
+    if (!data.length) { showFormMsg("No se encontró la dirección. Hacé click directamente en el mapa.", "error"); return; }
+    const r = data[0];
+    const lat = parseFloat(r.lat), lng = parseFloat(r.lon);
+    placeMarker(lat, lng);
+    setHiddenFields(lat, lng, r.display_name);
+    autoFillFromNominatim(r.address || {});
+    hideSuggestions();
+  } catch { showFormMsg("Error al buscar la dirección.", "error"); }
+}
+
+async function reverseGeocode(lat, lng, updateInput = true) {
+  try {
+    const url  = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1`;
+    const res  = await fetch(url, { headers: { "Accept-Language": "es" } });
+    const data = await res.json();
+    if (data?.display_name) {
+      document.getElementById("loc-address").value = data.display_name;
+      if (updateInput) {
+        const inp = document.getElementById("geocoder-input");
+        if (inp) inp.value = data.display_name;
+      }
+      autoFillFromNominatim(data.address || {});
+    }
+  } catch { /* silencioso */ }
+}
+
+function autoFillFromNominatim(addr) {
+  const city         = addr.city || addr.town || addr.village || addr.municipality || "";
+  const neighborhood = addr.suburb || addr.neighbourhood || addr.quarter || addr.hamlet || "";
+  const province     = addr.state || "";
+  if (city)         document.getElementById("loc-city").value         = city;
+  if (neighborhood) document.getElementById("loc-neighborhood").value = neighborhood;
+  if (province)     document.getElementById("loc-province").value     = province;
+}
+
+function hideSuggestions() {
+  const list = document.getElementById("geocoder-suggestions");
+  if (list) { list.innerHTML = ""; list.style.display = "none"; }
+}
+
+function hideLocationError() {
+  const el = document.getElementById("location-error");
+  if (el) el.style.display = "none";
+}
+
+function showLocationError() {
+  const el = document.getElementById("location-error");
+  if (el) el.style.display = "block";
+}
+
+function resetLocationPicker() {
+  clearLocation();
+  setTimeout(() => { if (pickerMap) pickerMap.invalidateSize(); }, 150);
+}
+
 // ─── FORMULARIO ───────────────────────────────────────────────────────────────
 function initForm() {
   document.getElementById("prop-form").addEventListener("submit", async e => {
@@ -286,6 +482,17 @@ async function saveProperty() {
 
     if (!type || !operation) {
       showFormMsg("⚠️ Completá el tipo y la operación.", "error");
+      return;
+    }
+
+    // Validar ubicación seleccionada en el mapa
+    const latVal = document.getElementById("loc-lat").value;
+    const lngVal = document.getElementById("loc-lng").value;
+    if (!latVal || !lngVal) {
+      showLocationError();
+      document.getElementById("location-map").scrollIntoView({ behavior: "smooth", block: "center" });
+      btn.disabled    = false;
+      btn.textContent = editingId ? "Actualizar Propiedad" : "Guardar Propiedad";
       return;
     }
 
@@ -378,9 +585,17 @@ async function editProperty(id) {
   document.getElementById("loc-province").value     = loc.province     || "";
   document.getElementById("loc-city").value         = loc.city         || "";
   document.getElementById("loc-neighborhood").value = loc.neighborhood || "";
-  document.getElementById("loc-address").value      = loc.address      || "";
-  document.getElementById("loc-lat").value          = loc.lat          || "";
-  document.getElementById("loc-lng").value          = loc.lng          || "";
+
+  // Cargar ubicación en el mapa picker
+  if (loc.lat && loc.lng) {
+    if (pickerMarker) { pickerMap.removeLayer(pickerMarker); pickerMarker = null; }
+    placeMarker(loc.lat, loc.lng);
+    setHiddenFields(loc.lat, loc.lng, loc.address || "");
+    const inp = document.getElementById("geocoder-input");
+    if (inp && loc.address) inp.value = loc.address;
+  } else {
+    clearLocation();
+  }
 
   const price = prop.price || {};
   document.getElementById("price-amount").value       = price.amount     || "";

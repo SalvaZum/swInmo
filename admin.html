@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Panel Admin — Inmobiliaria</title>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <!-- Leaflet + Geocoder para el selector de ubicación -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" crossorigin=""/>
   <link rel="stylesheet" href="admin.css">
 </head>
 <body>
@@ -142,44 +145,69 @@
 
           <!-- UBICACIÓN -->
           <h3 class="section-title">Ubicación</h3>
-          <div class="fields-grid">
 
+          <!-- Campos de texto (provincia, ciudad, barrio — se auto-rellenan con el mapa) -->
+          <div class="fields-grid" style="margin-bottom:16px;">
             <div class="field-group">
               <label for="loc-province">Provincia</label>
               <input type="text" id="loc-province" placeholder="Córdoba" value="Córdoba">
             </div>
-
             <div class="field-group">
               <label for="loc-city">Ciudad *</label>
-              <input type="text" id="loc-city" placeholder="Ej: Agua de Oro" required>
+              <input type="text" id="loc-city" placeholder="Se completa desde el mapa" required>
             </div>
-
             <div class="field-group">
               <label for="loc-neighborhood">Barrio / Sector</label>
-              <input type="text" id="loc-neighborhood" placeholder="Ej: El Manzano">
+              <input type="text" id="loc-neighborhood" placeholder="Se completa desde el mapa">
             </div>
-
-            <div class="field-group">
-              <label for="loc-address">Dirección (opcional)</label>
-              <input type="text" id="loc-address" placeholder="Calle y número">
-            </div>
-
-            <div class="field-group">
-              <label for="loc-lat">
-                Latitud
-                <small style="font-weight:400;font-size:11px;">
-                  (<a href="https://www.latlong.net/" target="_blank" style="color:var(--red);">obtener coordenadas</a>)
-                </small>
-              </label>
-              <input type="number" id="loc-lat" placeholder="-31.0449" step="0.000001">
-            </div>
-
-            <div class="field-group">
-              <label for="loc-lng">Longitud</label>
-              <input type="number" id="loc-lng" placeholder="-64.1843" step="0.000001">
-            </div>
-
           </div>
+
+          <!-- Mapa picker con buscador integrado -->
+          <div class="map-picker-wrap">
+
+            <div class="map-picker-search">
+              <label class="map-picker-label">
+                📍 Buscá la dirección o hacé click directo en el mapa para ubicar la propiedad
+              </label>
+              <div class="map-picker-input-row">
+                <input
+                  type="text"
+                  id="geocoder-input"
+                  class="map-picker-input"
+                  placeholder="Ej: Agua de Oro, Córdoba"
+                  autocomplete="off"
+                />
+                <button type="button" class="map-picker-btn" onclick="geocodeAddress()">
+                  <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+                  </svg>
+                  Buscar
+                </button>
+                <button type="button" class="map-picker-clear" onclick="clearLocation()" title="Limpiar">✕</button>
+              </div>
+              <!-- Sugerencias de autocompletado -->
+              <ul id="geocoder-suggestions" class="geocoder-suggestions"></ul>
+            </div>
+
+            <!-- Mapa Leaflet -->
+            <div id="location-map" class="map-picker-map"></div>
+
+            <!-- Coordenadas resultantes -->
+            <div class="map-picker-coords" id="coords-display" style="display:none;">
+              <span id="coords-text"></span>
+              <span class="coords-hint">Podés arrastrar el marcador para ajustar la posición exacta.</span>
+            </div>
+
+            <!-- Error de validación -->
+            <div id="location-error" class="map-picker-error" style="display:none;">
+              ⚠️ Por favor seleccioná una ubicación en el mapa antes de guardar.
+            </div>
+          </div>
+
+          <!-- Campos ocultos con lat/lng y dirección completa -->
+          <input type="hidden" id="loc-address" value="">
+          <input type="hidden" id="loc-lat"     value="">
+          <input type="hidden" id="loc-lng"     value="">
 
 
           <!-- PRECIO -->
@@ -329,6 +357,11 @@
   };
   firebase.initializeApp(firebaseConfig);
 </script>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<!-- Leaflet Control Geocoder — Nominatim, sin API key -->
+<script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js" crossorigin=""></script>
 
 <script src="admin.js"></script>
 
