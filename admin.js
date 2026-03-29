@@ -10,7 +10,8 @@ const auth = firebase.auth();
 // ─── CLOUDINARY CONFIG ───────────────────────────────────────────────────────
 const CLOUDINARY_CLOUD  = "dppc1fcea";
 const CLOUDINARY_PRESET = "inmobiliaria_upload"; // Upload Preset → Unsigned
-const CLOUDINARY_URL    = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`;
+const CLOUDINARY_URL       = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`;
+const CLOUDINARY_VIDEO_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/video/upload`;
 
 // ─── CAMPOS DINÁMICOS POR TIPO ────────────────────────────────────────────────
 const FIELDS_BY_TYPE = {
@@ -77,6 +78,7 @@ const FIELDS_BY_TYPE = {
 // ─── ESTADO ───────────────────────────────────────────────────────────────────
 let editingId      = null;  // null = nueva propiedad | string = editar existente
 let uploadedImages = [];    // URLs de Cloudinary ya subidas
+let uploadedVideo  = null;  // URL de Cloudinary del video (o null)
 let allAdminProps  = [];    // caché de propiedades para la tabla
 
 // ─── MAPA PICKER ──────────────────────────────────────────────────────────────
@@ -91,6 +93,7 @@ document.addEventListener("DOMContentLoaded", () => {
   loadPropertiesTable();
   initTypeListener();
   initImageUpload();
+  initVideoUpload();
   initForm();
   initLoginForm();
   initLocationPicker();
@@ -271,6 +274,79 @@ function removeImage(url, btn) {
   uploadedImages = uploadedImages.filter(u => u !== url);
   btn.closest(".img-thumb").remove();
   showFormMsg(`Imagen eliminada. Quedan: ${uploadedImages.length}`, "info");
+}
+
+// ─── SUBIDA DE VIDEO → CLOUDINARY ────────────────────────────────────────────
+function initVideoUpload() {
+  const dropzone  = document.getElementById("video-dropzone");
+  const fileInput = document.getElementById("video-input");
+
+  dropzone.addEventListener("click",     () => fileInput.click());
+  fileInput.addEventListener("change",   e  => handleVideoFile(e.target.files[0]));
+  dropzone.addEventListener("dragover",  e  => { e.preventDefault(); dropzone.classList.add("drag-over"); });
+  dropzone.addEventListener("dragleave", ()  => dropzone.classList.remove("drag-over"));
+  dropzone.addEventListener("drop",      e  => {
+    e.preventDefault();
+    dropzone.classList.remove("drag-over");
+    handleVideoFile(e.dataTransfer.files[0]);
+  });
+}
+
+async function handleVideoFile(file) {
+  if (!file || !file.type.startsWith("video/")) return;
+  if (file.size > 100 * 1024 * 1024) {
+    showFormMsg("❌ El video supera los 100 MB.", "error");
+    return;
+  }
+
+  const previewWrap = document.getElementById("video-preview");
+  const localUrl    = URL.createObjectURL(file);
+
+  previewWrap.innerHTML = `
+    <div class="video-thumb uploading" id="video-thumb">
+      <video src="${localUrl}" class="video-thumb-preview" muted></video>
+      <div class="video-thumb-overlay">
+        <span class="upload-spinner"></span>
+      </div>
+      <div class="video-thumb-name">${file.name}</div>
+    </div>`;
+
+  showFormMsg("Subiendo video...", "info");
+
+  try {
+    const formData = new FormData();
+    formData.append("file",          file);
+    formData.append("upload_preset", CLOUDINARY_PRESET);
+    formData.append("folder",        "properties/videos");
+    formData.append("resource_type", "video");
+
+    const res  = await fetch(CLOUDINARY_VIDEO_URL, { method: "POST", body: formData });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || "Error desconocido de Cloudinary");
+
+    uploadedVideo = data.secure_url;
+    URL.revokeObjectURL(localUrl);
+
+    previewWrap.innerHTML = `
+      <div class="video-thumb" id="video-thumb">
+        <video src="${uploadedVideo}" class="video-thumb-preview" controls muted></video>
+        <button class="thumb-remove video-thumb-remove" onclick="removeVideo(this)" title="Eliminar video">×</button>
+        <div class="video-thumb-name">Video listo ✓</div>
+      </div>`;
+
+    showFormMsg("✅ Video subido correctamente.", "success");
+  } catch (err) {
+    console.error("Cloudinary video error:", err);
+    previewWrap.innerHTML = `<div style="color:red;font-size:13px;padding:8px;">❌ Error al subir video: ${err.message}</div>`;
+    uploadedVideo = null;
+    showFormMsg("❌ Error al subir video: " + err.message, "error");
+  }
+}
+
+function removeVideo(btn) {
+  uploadedVideo = null;
+  document.getElementById("video-preview").innerHTML = "";
+  showFormMsg("Video eliminado.", "info");
 }
 
 
@@ -529,16 +605,13 @@ async function saveProperty() {
                      : el.value.trim() || null;
     });
 
-    const reelInput = document.getElementById("instagram-reel");
-    const reelVal   = reelInput ? reelInput.value.trim() : "";
-
     const data = {
       type, operation, status,
       location, price, services, features,
       description:      document.getElementById("prop-description").value.trim(),
       extra:            document.getElementById("prop-extra").value.trim(),
       images:           [...uploadedImages],
-      instagram_reel:   reelVal || null,
+      video_url:        uploadedVideo || null,
       updated_at:       firebase.firestore.FieldValue.serverTimestamp(),
     };
 
@@ -619,13 +692,24 @@ async function editProperty(id) {
     else el.value = feats[f.id] ?? "";
   });
 
-  // Cargar URL del reel si existe
-  const reelInput = document.getElementById("instagram-reel");
-  if (reelInput) reelInput.value = prop.instagram_reel || "";
+  // Cargar video si existe
+  const previewWrap = document.getElementById("video-preview");
+  if (prop.video_url) {
+    uploadedVideo = prop.video_url;
+    previewWrap.innerHTML = `
+      <div class="video-thumb" id="video-thumb">
+        <video src="${uploadedVideo}" class="video-thumb-preview" controls muted></video>
+        <button class="thumb-remove video-thumb-remove" onclick="removeVideo(this)" title="Eliminar video">×</button>
+        <div class="video-thumb-name">Video actual ✓</div>
+      </div>`;
+  } else {
+    uploadedVideo = null;
+    previewWrap.innerHTML = "";
+  }
 
   // Imágenes existentes de Cloudinary con botón para eliminar
-  const previewWrap = document.getElementById("img-preview");
-  previewWrap.innerHTML = uploadedImages.map(url => `
+  const previewWrapIMG = document.getElementById("img-preview");
+  previewWrapIMG.innerHTML = uploadedImages.map(url => `
     <div class="img-thumb">
       <img src="${url}" alt="imagen">
       <button class="thumb-remove" onclick="removeImage('${url}', this)" title="Eliminar">×</button>
@@ -646,9 +730,11 @@ async function deleteProperty(id) {
 function resetForm() {
   editingId      = null;
   uploadedImages = [];
+  uploadedVideo  = null;
   document.getElementById("prop-form").reset();
   document.getElementById("dynamic-fields").innerHTML = "";
   document.getElementById("img-preview").innerHTML    = "";
+  document.getElementById("video-preview").innerHTML  = "";
   document.getElementById("form-title").textContent   = "➕ Nueva Propiedad";
   document.getElementById("save-btn").textContent     = "Guardar Propiedad";
 }

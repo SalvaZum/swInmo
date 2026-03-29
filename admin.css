@@ -508,7 +508,60 @@ body {
   .fields-grid { grid-template-columns: 1fr 1fr; }
 }
 
-/* ─── MAPA PICKER DE UBICACIÓN ──────────────────────────────────────────────── */
+.dropzone-video { border-color: #c0c0c0; }
+.dropzone-video:hover,
+.dropzone-video.drag-over {
+  border-color: var(--red);
+  background: #fff5f5;
+  color: var(--red);
+}
+
+.video-thumb {
+  position: relative;
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #000;
+  max-width: 360px;
+}
+
+.video-thumb-preview {
+  width: 100%;
+  max-height: 200px;
+  display: block;
+  object-fit: contain;
+}
+
+.video-thumb-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.45);
+}
+
+.video-thumb.uploading .video-thumb-overlay { display: flex; }
+.video-thumb:not(.uploading) .video-thumb-overlay { display: none; }
+
+.video-thumb-name {
+  padding: 6px 10px;
+  font-size: 12px;
+  color: #555;
+  background: #f8f8f8;
+  border-top: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.video-thumb-remove {
+  top: 6px;
+  right: 6px;
+}
+
+/* ─── VIDEO EN MODAL (landing) ──────────────────────────────────────────────── */
 .map-picker-wrap {
   border: 1px solid var(--border);
   border-radius: 8px;

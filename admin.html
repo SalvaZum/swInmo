@@ -283,20 +283,24 @@
           </div>
 
 
-          <!-- REEL DE INSTAGRAM -->
-          <h3 class="section-title">Reel de Instagram (opcional)</h3>
-          <div class="fields-grid" style="margin-bottom:0;">
-            <div class="field-group full-width">
-              <label for="instagram-reel">URL del Reel</label>
-              <input type="url" id="instagram-reel"
-                placeholder="https://www.instagram.com/reel/ABC123/"
-                style="font-size:13px;">
-              <small style="color:#888; margin-top:4px; display:block;">
-                El reel aparecerá como primer elemento del carrusel en el modal de la propiedad.
-                Copiá la URL del reel desde Instagram (ej: https://www.instagram.com/reel/ABC123/).
-              </small>
-            </div>
+          <!-- VIDEO DE PROPIEDAD -->
+          <h3 class="section-title">Video de la propiedad (opcional)</h3>
+          <div
+            class="dropzone dropzone-video"
+            id="video-dropzone"
+            role="button"
+            tabindex="0"
+            aria-label="Subir video"
+          >
+            <svg width="40" height="40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <polygon points="23 7 16 12 23 17 23 7"/>
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+            </svg>
+            <p>Hacé click o arrastrá un video acá</p>
+            <small>MP4, MOV, WEBM — Máx. 100 MB</small>
           </div>
+          <input type="file" id="video-input" accept="video/*" style="display:none;">
+          <div id="video-preview"></div>
 
           <!-- IMÁGENES -->
           <h3 class="section-title">Imágenes</h3>

@@ -348,11 +348,11 @@ async function openModal(id) {
   const overlay = document.getElementById("modal-overlay");
   const body    = document.getElementById("modal-body-content");
 
-  // Carrusel: reel de Instagram (si existe) primero, luego imágenes
-  const reelUrl  = prop.instagram_reel || null;  // URL del reel guardada en Firestore
+  // Carrusel: video (si existe) primero, luego imágenes
+  const videoUrl = prop.video_url || null;
   const rawImgs  = prop.images?.length ? prop.images : ["https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=800"];
-  // totalSlides = reel (si hay) + imágenes
-  const totalSlides = reelUrl ? rawImgs.length + 1 : rawImgs.length;
+  // totalSlides = video (si hay) + imágenes
+  const totalSlides = videoUrl ? rawImgs.length + 1 : rawImgs.length;
   let currentImg = 0;
 
   const price = prop.price?.amount
@@ -378,27 +378,23 @@ async function openModal(id) {
       <div class="modal-left">
         <div class="modal-img-wrap" id="modal-gallery">
 
-          ${reelUrl ? `
-            <!-- Slide 0: Reel de Instagram — embed oficial -->
-            <div class="modal-slide active modal-slide-reel" id="reel-slide-wrap">
-              <div class="modal-reel-embed-wrap">
-                <blockquote
-                  class="instagram-media"
-                  data-instgrm-permalink="${reelUrl}"
-                  data-instgrm-version="14"
-                  style="background:#FFF; border:0; border-radius:3px; box-shadow:0 0 1px 0 rgba(0,0,0,.5),0 1px 10px 0 rgba(0,0,0,.15); margin:0; max-width:100%; min-width:326px; padding:0; width:99.375%; width:-webkit-calc(100% - 2px); width:calc(100% - 2px);">
-                </blockquote>
-              </div>
-              <div class="reel-badge">
-                <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
-                </svg>
-                Instagram Reel
-              </div>
+          ${videoUrl ? `
+            <!-- Slide 0: Video de la propiedad — autoplay -->
+            <div class="modal-slide active modal-slide-video">
+              <video
+                id="modal-prop-video"
+                class="modal-prop-video"
+                src="${videoUrl}"
+                autoplay
+                muted
+                loop
+                playsinline
+                controls
+              ></video>
             </div>` : ""}
 
           ${rawImgs.map((img, i) => `
-            <div class="modal-slide ${!reelUrl && i === 0 ? "active" : ""}" data-index="${reelUrl ? i + 1 : i}">
+            <div class="modal-slide ${!videoUrl && i === 0 ? "active" : ""}" data-index="${videoUrl ? i + 1 : i}">
               <img src="${img}" class="modal-main-img" alt="foto ${i+1}"
                    onerror="this.src='https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=800'">
             </div>
@@ -441,12 +437,21 @@ async function openModal(id) {
   overlay.classList.add("open");
   document.body.style.overflow = "hidden";
 
-  // Procesar el embed de Instagram si hay reel
-  setTimeout(() => {
-    if (reelUrl && window.instgrm) {
-      window.instgrm.Embeds.process();
+  // Pausar el video al navegar a otra slide; reproducirlo al volver a slide 0
+  window.galleryNav = (dir) => {
+    const slides = document.querySelectorAll("#modal-gallery .modal-slide");
+    slides[currentImg].classList.remove("active");
+    currentImg = (currentImg + dir + totalSlides) % totalSlides;
+    slides[currentImg].classList.add("active");
+    const counter = document.getElementById("gallery-counter");
+    if (counter) counter.textContent = `${currentImg + 1} / ${totalSlides}`;
+
+    const vid = document.getElementById("modal-prop-video");
+    if (vid) {
+      if (currentImg === 0) { vid.play(); }
+      else                  { vid.pause(); }
     }
-  }, 300);
+  };
 
   setTimeout(() => {
     const mapEl = document.getElementById(mapId);
@@ -461,15 +466,6 @@ async function openModal(id) {
         .bindPopup(`<b>${prop.type}</b><br>${prop.location.city}`).openPopup();
     }
   }, 120);
-
-  window.galleryNav = (dir) => {
-    const slides = document.querySelectorAll("#modal-gallery .modal-slide");
-    slides[currentImg].classList.remove("active");
-    currentImg = (currentImg + dir + totalSlides) % totalSlides;
-    slides[currentImg].classList.add("active");
-    const counter = document.getElementById("gallery-counter");
-    if (counter) counter.textContent = `${currentImg + 1} / ${totalSlides}`;
-  };
 }
 
 
@@ -548,6 +544,8 @@ function buildModalCards(prop, svcItems) {
 
 
 function closeModal() {
+  const vid = document.getElementById("modal-prop-video");
+  if (vid) { vid.pause(); vid.currentTime = 0; }
   document.getElementById("modal-overlay").classList.remove("open");
   document.body.style.overflow = "";
 }
