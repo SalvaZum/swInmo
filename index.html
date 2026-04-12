@@ -14,9 +14,51 @@
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
   <!-- Tus estilos -->
   <link rel="stylesheet" href="styles.css">
-</head>
-<body>
+  <style>
+    body.noscroll{
+      overflow: hidden;
+    }
 
+    #under-construction {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #2e2e2ee6; /* fondo oscuro con transparencia */
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.uc-content {
+  color: white;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.uc-content h1 {
+  font-size: 2.5rem;
+  margin-bottom: 10px;
+}
+
+.uc-content p {
+  font-size: 1.2rem;
+  opacity: 0.8;
+}
+  </style>
+</head>
+<body class="noscroll">
+  
+<!-- 🚧 OVERLAY EN CONSTRUCCIÓN -->
+<div id="under-construction">
+  <div class="uc-content">
+    <h1>🚧 Sitio en construcción</h1>
+    <p>Estamos trabajando para traerte la mejor experiencia.</p>
+    <p>Volvé pronto 🙌</p>
+  </div>
+</div>
 
 <!-- ============================================================
      NAVBAR
@@ -35,7 +77,6 @@
     <span></span><span></span><span></span>
   </button>
 </nav>
-
 
 <!-- ============================================================
      HERO — Sección principal con imagen de fondo y buscador
