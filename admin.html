@@ -97,7 +97,7 @@
 
 
       <!-- ── FORMULARIO ─────────────────────────────────────── -->
-      <div class="form-card" id="form-section">
+      <div class="form-card" id="form-section" style="display:none;">
         <div class="form-card-header">
           <h2 id="form-title">➕ Nueva Propiedad</h2>
         </div>
@@ -362,11 +362,7 @@
   firebase.initializeApp(firebaseConfig);
 </script>
 
-<!-- Leaflet JS -->
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<!-- Leaflet Control Geocoder — Nominatim, sin API key -->
-<script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js" crossorigin=""></script>
-
+<!-- Leaflet JS: se carga dinámicamente desde admin.js (lazy load) -->
 <script src="admin.js"></script>
 
 </body>

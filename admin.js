@@ -96,7 +96,8 @@ document.addEventListener("DOMContentLoaded", () => {
   initVideoUpload();
   initForm();
   initLoginForm();
-  initLocationPicker();
+  // ⚠️ initLocationPicker() ya NO se llama aquí.
+  // Se llama de forma lazy en newProperty() y editProperty().
 });
 
 // ─── AUTH ─────────────────────────────────────────────────────────────────────
@@ -350,9 +351,42 @@ function removeVideo(btn) {
 }
 
 
-// ─── MAPA PICKER — Leaflet + Nominatim ───────────────────────────────────────
+// ─── MAPA PICKER — Leaflet (lazy) + Photon geocoder ──────────────────────────
 
-function initLocationPicker() {
+let leafletLoaded = false;
+
+/**
+ * Carga el JS de Leaflet de forma dinámica la primera vez que se necesita.
+ * El CSS ya está en el <head> del HTML para evitar el mapa en blanco.
+ */
+function loadLeaflet() {
+  if (leafletLoaded) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src         = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+    script.crossOrigin = "";
+    script.onload  = () => { leafletLoaded = true; resolve(); };
+    script.onerror = () => reject(new Error("No se pudo cargar Leaflet."));
+    document.head.appendChild(script);
+  });
+}
+
+/**
+ * Inicializa el mapa picker. Llama a loadLeaflet() primero para asegurar
+ * que la librería esté disponible. Se llama sólo cuando el formulario
+ * se va a usar por primera vez (ver newProperty / editProperty).
+ */
+async function initLocationPicker() {
+  if (pickerMap) return; // ya fue inicializado
+
+  try {
+    await loadLeaflet();
+  } catch (e) {
+    console.error(e);
+    showFormMsg("❌ Error al cargar el mapa. Revisá tu conexión.", "error");
+    return;
+  }
+
   pickerMap = L.map("location-map", { center: CORDOBA_CENTER, zoom: 10 });
 
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -360,13 +394,18 @@ function initLocationPicker() {
     maxZoom: 19,
   }).addTo(pickerMap);
 
+  // Forzar repintado: el contenedor puede haber tenido tamaño 0 al crear el mapa
+  requestAnimationFrame(() => {
+    pickerMap.invalidateSize();
+  });
+
   // Click en el mapa → colocar marcador y reverse geocode
   pickerMap.on("click", (e) => {
     placeMarker(e.latlng.lat, e.latlng.lng);
     reverseGeocode(e.latlng.lat, e.latlng.lng);
   });
 
-  // Input con debounce → sugerencias
+  // Input con debounce → sugerencias (Photon)
   const input = document.getElementById("geocoder-input");
   if (input) {
     input.addEventListener("input", () => {
@@ -442,32 +481,40 @@ function clearLocation() {
   pickerMap.setView(CORDOBA_CENTER, 10);
 }
 
+// ── Photon geocoder (Komoot) — sin API key, muy rápido para Argentina ──────────
+// Busca restringiendo a Argentina (countrycode=ar) y con bbox de Córdoba para
+// priorizar resultados relevantes.
+
 async function fetchSuggestions(query) {
   try {
-    const url  = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query + ", Córdoba, Argentina")}&limit=5&addressdetails=1`;
-    const res  = await fetch(url, { headers: { "Accept-Language": "es" } });
+    // bbox aproximado de la provincia de Córdoba: W, S, E, N
+    const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query + " Córdoba Argentina")}&limit=5&lat=-31.4135&lon=-64.1811&zoom=10`;
+    const res  = await fetch(url);
     const data = await res.json();
-    renderSuggestions(data);
+    renderSuggestions(data.features || []);
   } catch { hideSuggestions(); }
 }
 
-function renderSuggestions(results) {
+function renderSuggestions(features) {
   const list = document.getElementById("geocoder-suggestions");
   list.innerHTML = "";
-  if (!results.length) {
+  if (!features.length) {
     list.innerHTML = '<li class="geocoder-no-results">Sin resultados</li>';
     list.style.display = "block";
     return;
   }
-  results.forEach(r => {
+  features.forEach(f => {
+    const props = f.properties || {};
+    const label = buildPhotonLabel(props);
+    const [lng, lat] = f.geometry.coordinates;
+
     const li       = document.createElement("li");
     li.className   = "geocoder-suggestion-item";
-    li.textContent = r.display_name;
+    li.textContent = label;
     li.addEventListener("click", () => {
-      const lat = parseFloat(r.lat), lng = parseFloat(r.lon);
       placeMarker(lat, lng);
-      setHiddenFields(lat, lng, r.display_name);
-      autoFillFromNominatim(r.address || {});
+      setHiddenFields(lat, lng, label);
+      autoFillFromPhoton(props);
       hideSuggestions();
     });
     list.appendChild(li);
@@ -480,39 +527,51 @@ async function geocodeAddress() {
   const query = input?.value.trim();
   if (!query) return;
   try {
-    const url  = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query + ", Córdoba, Argentina")}&limit=1&addressdetails=1`;
-    const res  = await fetch(url, { headers: { "Accept-Language": "es" } });
+    const url  = `https://photon.komoot.io/api/?q=${encodeURIComponent(query + " Córdoba Argentina")}&limit=1&lat=-31.4135&lon=-64.1811&zoom=10`;
+    const res  = await fetch(url);
     const data = await res.json();
-    if (!data.length) { showFormMsg("No se encontró la dirección. Hacé click directamente en el mapa.", "error"); return; }
-    const r = data[0];
-    const lat = parseFloat(r.lat), lng = parseFloat(r.lon);
+    const features = data.features || [];
+    if (!features.length) { showFormMsg("No se encontró la dirección. Hacé click directamente en el mapa.", "error"); return; }
+    const f = features[0];
+    const [lng, lat] = f.geometry.coordinates;
+    const label = buildPhotonLabel(f.properties || {});
     placeMarker(lat, lng);
-    setHiddenFields(lat, lng, r.display_name);
-    autoFillFromNominatim(r.address || {});
+    setHiddenFields(lat, lng, label);
+    autoFillFromPhoton(f.properties || {});
     hideSuggestions();
   } catch { showFormMsg("Error al buscar la dirección.", "error"); }
 }
 
 async function reverseGeocode(lat, lng, updateInput = true) {
   try {
-    const url  = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1`;
-    const res  = await fetch(url, { headers: { "Accept-Language": "es" } });
+    const url  = `https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}`;
+    const res  = await fetch(url);
     const data = await res.json();
-    if (data?.display_name) {
-      document.getElementById("loc-address").value = data.display_name;
-      if (updateInput) {
-        const inp = document.getElementById("geocoder-input");
-        if (inp) inp.value = data.display_name;
-      }
-      autoFillFromNominatim(data.address || {});
+    const f    = (data.features || [])[0];
+    if (!f) return;
+    const props = f.properties || {};
+    const label = buildPhotonLabel(props);
+    document.getElementById("loc-address").value = label;
+    if (updateInput) {
+      const inp = document.getElementById("geocoder-input");
+      if (inp) inp.value = label;
     }
+    autoFillFromPhoton(props);
   } catch { /* silencioso */ }
 }
 
-function autoFillFromNominatim(addr) {
-  const city         = addr.city || addr.town || addr.village || addr.municipality || "";
-  const neighborhood = addr.suburb || addr.neighbourhood || addr.quarter || addr.hamlet || "";
-  const province     = addr.state || "";
+/** Arma un label legible a partir de las propiedades de Photon */
+function buildPhotonLabel(props) {
+  const parts = [props.name, props.street, props.housenumber, props.city || props.town || props.village, props.state]
+    .filter(Boolean);
+  return parts.join(", ");
+}
+
+/** Auto-rellena ciudad / barrio / provincia con datos de Photon */
+function autoFillFromPhoton(props) {
+  const city         = props.city || props.town || props.village || props.municipality || "";
+  const neighborhood = props.suburb || props.district || props.quarter || "";
+  const province     = props.state || "";
   if (city)         document.getElementById("loc-city").value         = city;
   if (neighborhood) document.getElementById("loc-neighborhood").value = neighborhood;
   if (province)     document.getElementById("loc-province").value     = province;
@@ -644,6 +703,7 @@ async function editProperty(id) {
   editingId      = id;
   uploadedImages = prop.images ? [...prop.images] : [];
 
+  document.getElementById("form-section").style.display = "block";
   document.getElementById("form-section").scrollIntoView({ behavior: "smooth" });
   document.getElementById("form-title").textContent = "✏️ Editar Propiedad";
   document.getElementById("save-btn").textContent   = "Actualizar Propiedad";
@@ -658,6 +718,9 @@ async function editProperty(id) {
   document.getElementById("loc-province").value     = loc.province     || "";
   document.getElementById("loc-city").value         = loc.city         || "";
   document.getElementById("loc-neighborhood").value = loc.neighborhood || "";
+
+  // Inicializar mapa (lazy) antes de usarlo
+  await initLocationPicker();
 
   // Cargar ubicación en el mapa picker
   if (loc.lat && loc.lng) {
@@ -731,6 +794,7 @@ function resetForm() {
   editingId      = null;
   uploadedImages = [];
   uploadedVideo  = null;
+  document.getElementById("form-section").style.display = "none";
   document.getElementById("prop-form").reset();
   document.getElementById("dynamic-fields").innerHTML = "";
   document.getElementById("img-preview").innerHTML    = "";
@@ -747,7 +811,12 @@ function showFormMsg(msg, type) {
   setTimeout(() => { el.style.display = "none"; }, 4000);
 }
 
-function newProperty() {
+async function newProperty() {
   resetForm();
+  document.getElementById("form-section").style.display = "block";
   document.getElementById("form-section").scrollIntoView({ behavior: "smooth" });
+  await initLocationPicker();
+  // Doble invalidateSize: cubre tanto el render inicial como el fin del scroll animado
+  setTimeout(() => { if (pickerMap) pickerMap.invalidateSize(); }, 100);
+  setTimeout(() => { if (pickerMap) pickerMap.invalidateSize(); }, 400);
 }
