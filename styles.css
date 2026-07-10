@@ -38,6 +38,7 @@ body { font-family: 'Montserrat', sans-serif; background: #fff; color: var(--bla
   background: rgba(180, 6, 6, 0.3);
   backdrop-filter: blur(50px);
   box-shadow: 0 2px 16px rgba(0,0,0,0.4);
+  
 }
 
 .nav-brand {
@@ -424,7 +425,7 @@ i{
 
 /* ─── SECCIÓN PROPIEDADES ───────────────────────────────────────────────────── */
 #propiedades {
-  background: var(--red);
+  background: #640000;
   color: white;
   padding: 0;
 }
@@ -441,7 +442,7 @@ i{
   overflow: hidden;
   cursor: pointer;
   position: relative;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+  box-shadow: 5px 10px 10px rgba(0,0,0,0.5);
   transition: transform 0.22s, box-shadow 0.22s;
   background: #111;
   display: block;
@@ -452,9 +453,32 @@ i{
   box-shadow: 0 10px 28px rgba(0,0,0,0.5);
 }
 
-.property-img {
+.property-img-wrap {
+  position: relative;
   width: 100%;
   height: 300px;
+  overflow: hidden;
+  background: #111;
+}
+
+/* Copia de fondo, desenfocada y agrandada, para rellenar el espacio
+   cuando la imagen en primer plano se muestra completa (object-fit: contain) */
+.property-img-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(18px) brightness(0.55);
+  transform: scale(1.15);
+  z-index: 1;
+}
+
+.property-img {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   display: block;
   transition: transform 0.4s;
@@ -626,7 +650,8 @@ i{
 }
 
 @media (max-width: 576px) {
-  .property-img { height: 175px; }
+  .property-img-wrap { height: 230px; }
+  .property-img { object-fit: contain; }
   .search-bar select,
   .search-bar input { flex: 1 1 48%; }
 }
@@ -688,7 +713,7 @@ i{
 /* Layout principal: left | right */
 .modal-layout {
   display: grid;
-  grid-template-columns: 280px 1fr;
+  grid-template-columns: 380px 1fr;
   background: var(--red);
   gap: 16px;
   padding: 0 16px 16px;
@@ -699,6 +724,7 @@ i{
   display: flex;
   flex-direction: column;
   gap: 10px;
+  height: 100%;
 }
 
 .modal-img-wrap {
@@ -706,7 +732,7 @@ i{
   border-radius: 8px;
   overflow: hidden;
   background: #111;
-  height: 300px;
+  height: 380px;
 }
 .modal-main-img {
   width: 100%; height: 100%;
@@ -719,6 +745,7 @@ i{
 .modal-img-nav {
   position: absolute;
   bottom: 8px; right: 8px;
+  z-index: 5;
   display: flex; align-items: center; gap: 6px;
 }
 .modal-img-nav button {
@@ -846,7 +873,8 @@ i{
   .modal-layout {
     grid-template-columns: 1fr;
   }
-  .modal-img-wrap { height: 200px; }
+  .modal-img-wrap { height: 300px; }
+  .modal-slide img.modal-main-img { object-fit: contain; }
 }
 
 
@@ -1032,8 +1060,24 @@ p  { font-size: clamp(13px, 1.8vw, 16px); line-height: 1.7; }
 }
 .modal-slide.active { display: block; }
 
+/* Copia de fondo, desenfocada y agrandada, para rellenar el espacio
+   cuando la imagen en primer plano se muestra completa (mobile) */
+.modal-img-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(20px) brightness(0.5);
+  transform: scale(1.15);
+  z-index: 1;
+  border-radius: 8px;
+}
+
 /* Slide de imagen normal */
 .modal-slide img.modal-main-img {
+  position: relative;
+  z-index: 2;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1060,4 +1104,85 @@ p  { font-size: clamp(13px, 1.8vw, 16px); line-height: 1.7; }
   background: #000;
   /* Asegurar que los controles nativos sean visibles */
   outline: none;
+}
+
+/* Cursor tipo "zoom" para indicar que la imagen es clickeable */
+.modal-main-img { cursor: zoom-in; }
+
+/* ─── LIGHTBOX — VISOR DE IMÁGENES A PANTALLA COMPLETA ─────────────────────── */
+.lightbox-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(0,0,0,0.95);
+  align-items: center;
+  justify-content: center;
+}
+.lightbox-overlay.open { display: flex; }
+
+.lightbox-img {
+  max-width: 92vw;
+  max-height: 88vh;
+  object-fit: contain;
+  border-radius: 4px;
+  user-select: none;
+  animation: lightboxIn 0.2s ease;
+}
+
+@keyframes lightboxIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 18px; right: 18px;
+  background: rgba(255,255,255,0.12);
+  border: none; color: white;
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  font-size: 26px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s;
+  z-index: 2;
+}
+.lightbox-close:hover { background: rgba(255,255,255,0.28); }
+
+.lightbox-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255,255,255,0.12);
+  border: none; color: white;
+  width: 50px; height: 50px;
+  border-radius: 50%;
+  font-size: 24px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s;
+  z-index: 2;
+}
+.lightbox-arrow:hover { background: rgba(255,255,255,0.28); }
+.lightbox-prev { left: 18px; }
+.lightbox-next { right: 18px; }
+
+.lightbox-counter {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  font-size: 13px;
+  background: rgba(255,255,255,0.12);
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+
+@media (max-width: 600px) {
+  .lightbox-arrow { width: 40px; height: 40px; font-size: 20px; }
+  .lightbox-prev { left: 8px; }
+  .lightbox-next { right: 8px; }
+  .lightbox-close { top: 10px; right: 10px; width: 36px; height: 36px; font-size: 22px; }
 }

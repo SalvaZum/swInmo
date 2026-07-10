@@ -73,6 +73,28 @@ const FIELDS_BY_TYPE = {
     { id: "garage",          label: "Cochera",                      type: "checkbox" },
     { id: "other",            label: "Otros",              type: "text" },
   ],
+  CASONA: [
+    { id: "surface_lot",     label: "Superficie del lote (m²)",    type: "number" },
+    { id: "surface_covered", label: "Superficie cubierta (m²)",    type: "number" },
+    { id: "bedrooms",        label: "Dormitorios",                  type: "number" },
+    { id: "bathrooms",       label: "Baños",                        type: "number" },
+    { id: "garage",          label: "Cochera",                      type: "checkbox" },
+    { id: "pool",            label: "Pileta",                       type: "checkbox" },
+    { id: "bbq",             label: "Quincho",                type: "checkbox" },
+    { id: "patio",           label: "Patio",                        type: "checkbox" },
+    { id: "other",            label: "Otros",              type: "text" },
+  ],
+  DUPLEX: [
+    { id: "surface_lot",     label: "Superficie del lote (m²)",    type: "number" },
+    { id: "surface_covered", label: "Superficie cubierta (m²)",    type: "number" },
+    { id: "bedrooms",        label: "Dormitorios",                  type: "number" },
+    { id: "bathrooms",       label: "Baños",                        type: "number" },
+    { id: "garage",          label: "Cochera",                      type: "checkbox" },
+    { id: "pool",            label: "Pileta",                       type: "checkbox" },
+    { id: "bbq",             label: "Quincho",                type: "checkbox" },
+    { id: "patio",           label: "Patio",                        type: "checkbox" },
+    { id: "other",            label: "Otros",              type: "text" },
+  ],
 };
 
 // ─── ESTADO ───────────────────────────────────────────────────────────────────

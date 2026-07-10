@@ -157,6 +157,8 @@ function createMarkerIcon(type) {
     GALPON:           "#1abc9c",
     OFICINA:          "#2c3e50",
     FINCA:            "#27ae60",
+    CASONA:          "#2c5031",
+    DUPLEX:            "#a0ae27",
   };
   const color = colors[type] || "#c40000";
 
@@ -276,11 +278,10 @@ function renderProperties() {
     container.innerHTML += `
       <div class="col-md-4 mb-3">
         <div class="property-card" onclick="openModal('${prop.id}')">
-          <img src="${imgUrl}" class="property-img" alt="${prop.type}" loading="lazy"
-               onerror="this.src='https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=600'">
-          <div class="property-text">
-            <p class="prop-type">${prop.type} · ${prop.operation}</p>
-            <p class="prop-location">${prop.location?.city || ""}, ${prop.location?.neighborhood || ""}</p>
+          <div class="property-img-wrap">
+            <img src="${imgUrl}" class="property-img-bg" alt="" aria-hidden="true" loading="lazy">
+            <img src="${imgUrl}" class="property-img" alt="${prop.type}" loading="lazy"
+                 onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=600'; this.previousElementSibling.src=this.src;">
           </div>
         </div>
       </div>`;
@@ -338,7 +339,46 @@ function initModal() {
   document.getElementById("modal-overlay").addEventListener("click", e => {
     if (e.target.id === "modal-overlay") closeModal();
   });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+  // Lightbox: cerrar al hacer click fuera de la imagen
+  const lightbox = document.getElementById("lightbox-overlay");
+  if (lightbox) {
+    lightbox.addEventListener("click", e => {
+      if (e.target.id === "lightbox-overlay") closeLightbox();
+    });
+  }
+
+  document.addEventListener("keydown", e => {
+    const lightboxOpen = lightbox && lightbox.classList.contains("open");
+    if (e.key === "Escape") {
+      if (lightboxOpen) closeLightbox();
+      else closeModal();
+    } else if (lightboxOpen && e.key === "ArrowLeft") {
+      lightboxNav(-1);
+    } else if (lightboxOpen && e.key === "ArrowRight") {
+      lightboxNav(1);
+    }
+  });
+}
+
+// ─── OPTIMIZACIÓN DE VIDEO (Cloudinary) ──────────────────────────────────────
+// Inserta transformaciones en la URL de Cloudinary para que el video pese
+// bastante menos (compresión y formato automáticos según el navegador) y así
+// cargue mucho más rápido, sin subir nada de nuevo ni tocar Firebase.
+function cloudinaryOptimizedVideo(url) {
+  if (!url || !url.includes("/video/upload/")) return url;
+  // q_auto: calidad óptima automática · f_auto: mp4/webm según el navegador
+  // w_1280: nunca sirve más resolución de la que se necesita en el modal
+  return url.replace("/video/upload/", "/video/upload/q_auto,f_auto,w_1280/");
+}
+
+// Genera automáticamente una imagen (miniatura del primer frame) a partir del
+// video, para mostrarla al instante como "poster" mientras el video se baja.
+function cloudinaryVideoPoster(url) {
+  if (!url || !url.includes("/video/upload/")) return null;
+  return url
+    .replace("/video/upload/", "/video/upload/so_0,q_auto,w_800/")
+    .replace(/\.[a-z0-9]+(\?.*)?$/i, ".jpg$1");
 }
 
 async function openModal(id) {
@@ -348,11 +388,14 @@ async function openModal(id) {
   const overlay = document.getElementById("modal-overlay");
   const body    = document.getElementById("modal-body-content");
 
-  // Carrusel: video (si existe) primero, luego imágenes
-  const videoUrl = prop.video_url || null;
-  const rawImgs  = prop.images?.length ? prop.images : ["https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=800"];
-  // totalSlides = video (si hay) + imágenes
+  // Carrusel: imágenes primero, video (si existe) al final
+  const videoUrlRaw = prop.video_url || null;
+  const videoUrl    = cloudinaryOptimizedVideo(videoUrlRaw);
+  const rawImgs     = prop.images?.length ? prop.images : ["https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=800"];
+  // totalSlides = imágenes + video (si hay)
   const totalSlides = videoUrl ? rawImgs.length + 1 : rawImgs.length;
+  const videoIndex  = rawImgs.length; // posición del video: siempre la última
+  const videoPoster = videoUrlRaw ? (cloudinaryVideoPoster(videoUrlRaw) || rawImgs[rawImgs.length - 1]) : null;
   let currentImg = 0;
 
   const price = prop.price?.amount
@@ -378,27 +421,30 @@ async function openModal(id) {
       <div class="modal-left">
         <div class="modal-img-wrap" id="modal-gallery">
 
+          ${rawImgs.map((img, i) => `
+            <div class="modal-slide ${i === 0 ? "active" : ""}" data-index="${i}">
+              <img src="${img}" class="modal-img-bg" alt="" aria-hidden="true">
+              <img src="${img}" class="modal-main-img" alt="foto ${i+1}"
+                   onclick="openLightbox(${i})"
+                   onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=800'; this.previousElementSibling.src=this.src;">
+            </div>
+          `).join("")}
+
           ${videoUrl ? `
-            <!-- Slide 0: Video de la propiedad — autoplay -->
-            <div class="modal-slide active modal-slide-video">
+            <!-- Última slide: Video de la propiedad — se carga solo al llegar a ella -->
+            <div class="modal-slide modal-slide-video" data-index="${videoIndex}">
               <video
                 id="modal-prop-video"
                 class="modal-prop-video"
                 src="${videoUrl}"
-                autoplay
+                poster="${videoPoster}"
                 muted
                 loop
                 playsinline
                 controls
+                preload="metadata"
               ></video>
             </div>` : ""}
-
-          ${rawImgs.map((img, i) => `
-            <div class="modal-slide ${!videoUrl && i === 0 ? "active" : ""}" data-index="${videoUrl ? i + 1 : i}">
-              <img src="${img}" class="modal-main-img" alt="foto ${i+1}"
-                   onerror="this.src='https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=800'">
-            </div>
-          `).join("")}
 
           ${totalSlides > 1 ? `
             <div class="modal-img-nav">
@@ -437,7 +483,7 @@ async function openModal(id) {
   overlay.classList.add("open");
   document.body.style.overflow = "hidden";
 
-  // Pausar el video al navegar a otra slide; reproducirlo al volver a slide 0
+  // Reproducir el video solo cuando su slide está activa; pausarlo el resto del tiempo
   window.galleryNav = (dir) => {
     const slides = document.querySelectorAll("#modal-gallery .modal-slide");
     slides[currentImg].classList.remove("active");
@@ -448,9 +494,38 @@ async function openModal(id) {
 
     const vid = document.getElementById("modal-prop-video");
     if (vid) {
-      if (currentImg === 0) { vid.play(); }
-      else                  { vid.pause(); }
+      if (currentImg === videoIndex) { vid.play(); }
+      else                           { vid.pause(); }
     }
+  };
+
+  // ── LIGHTBOX: visor de imágenes a pantalla completa ──
+  let lbIndex = 0;
+  const lbOverlay = document.getElementById("lightbox-overlay");
+  const lbImg     = document.getElementById("lightbox-img");
+  const lbCounter = document.getElementById("lightbox-counter");
+
+  function renderLightbox() {
+    lbImg.src = rawImgs[lbIndex];
+    lbCounter.textContent = `${lbIndex + 1} / ${rawImgs.length}`;
+  }
+
+  window.openLightbox = (i) => {
+    lbIndex = i;
+    renderLightbox();
+    lbOverlay.classList.add("open");
+    // Pausar el video de la propiedad, si estaba reproduciéndose
+    const vid = document.getElementById("modal-prop-video");
+    if (vid) vid.pause();
+  };
+
+  window.closeLightbox = () => {
+    lbOverlay.classList.remove("open");
+  };
+
+  window.lightboxNav = (dir) => {
+    lbIndex = (lbIndex + dir + rawImgs.length) % rawImgs.length;
+    renderLightbox();
   };
 
   setTimeout(() => {
@@ -488,7 +563,7 @@ function buildModalCards(prop, svcItems) {
   add("Sup. Cubierta",  f.surface_covered, " m²");
 
   switch (prop.type) {
-    case "CASA": case "FINCA":
+    case "CASA": case "FINCA": case "CASONA": case "DUPLEX":
       add("Dormitorios", f.bedrooms);
       add("Baños",       f.bathrooms);
       add("Cochera",     f.garage);
@@ -570,7 +645,7 @@ function buildFieldsHtml(prop) {
   if (f.surface_covered) add("Sup. Cubierta",   f.surface_covered, " m²");
 
   switch (prop.type) {
-    case "CASA":
+    case "CASA": case "CASONA": case "DUPLEX":
     case "FINCA":
       add("Dormitorios",  f.bedrooms);
       add("Baños",        f.bathrooms);
