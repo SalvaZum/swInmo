@@ -30,7 +30,7 @@ const db = firebase.firestore();
 // ─── CONSTANTES ──────────────────────────────────────────────────────────────
 const ITEMS_PER_PAGE  = 6;
 const DEFAULT_CENTER  = [-31.4135, -64.1811]; // Córdoba, Argentina
-const WHATSAPP_NUMBER = "5493512345678"; // Reemplazá con el número real
+const WHATSAPP_NUMBER = "5493515953909";
 
 // ─── ESTADO GLOBAL ───────────────────────────────────────────────────────────
 let allProperties = [];   // todas las propiedades cargadas
